@@ -40,7 +40,10 @@ local function input_popup(prompt, callback)
     vim.schedule(function() callback(value) end)
   end
 
-  vim.keymap.set("i", "<CR>", function()
+  -- Normal mode too: `jj` (or <Esc> elsewhere) can drop the prompt out of
+  -- insert to edit the name with vim motions, and an insert-only <CR> would
+  -- leave no way to confirm from there.
+  vim.keymap.set({ "i", "n" }, "<CR>", function()
     local line = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or ""
     vim.cmd("stopinsert")
     close(line)

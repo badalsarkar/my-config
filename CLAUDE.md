@@ -67,12 +67,18 @@ background once `termguicolors` is on, so a real colorscheme must load eagerly
 
 ### Picker conventions
 
-All three pickers (`file_search.lua`, `recent_files.lua`, `grep_search.lua`) are built on
-`window_utils.lua`'s `open_picker()`, which owns the two-float layout (input on top, results
-below) and the shared navigation: type to filter live, `<Down>`/`<Tab>` to the results list,
-`<Up>`/`<Tab>` back, `<CR>` to open, `<Esc>` to cancel. A picker module just supplies a data
-source and two callbacks (`on_query`, `on_select`); `on_close` is available for cleanup like
-`grep_search.lua`'s in-flight ripgrep job. Gotchas worth knowing before editing them:
+All four pickers (`file_search.lua`, `recent_files.lua`, `dir_search.lua`, `grep_search.lua`)
+are built on `window_utils.lua`'s `open_picker()`, which owns the two-float layout (input on
+top, results below) and all of the navigation. A picker module just supplies a data source and
+two callbacks (`on_query`, `on_select`); `on_close` is available for cleanup like
+`grep_search.lua`'s in-flight ripgrep job.
+
+Keys (both floats, insert and normal mode in the prompt): type to filter live, `<C-j>`/`<C-n>`
+and `<C-k>`/`<C-p>` to move the highlighted result, `j`/`k` (with counts), `<C-d>`/`<C-u>`,
+`gg`/`G` in normal mode, `<CR>` to open the highlighted result, `<Esc>`/`<C-c>` to cancel.
+`<Down>`/`<Tab>` moves focus into the results list and `<Tab>`/`<S-Tab>`/`i`/`a` come back;
+any upward motion from the first result returns to the prompt, and `q` closes from the list.
+Gotchas worth knowing before editing them:
 
 - Target nvim is **0.9.5** — no `vim.uv` (that's 0.10+). `grep_search.lua` debounces with `vim.defer_fn` rather than a libuv timer for this reason.
 - `rg` reads **stdin** when given no path, and `jobstart()` hands it a pipe that never closes, so the command must end in an explicit `.` or the search hangs forever.

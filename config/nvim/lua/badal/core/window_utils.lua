@@ -73,13 +73,33 @@ function M.open_file(picker, path, lnum, col)
 end
 
 -- Open a two-float picker (input window + results window) and wire up the
--- shared navigation:
---   Type          - live filter (calls opts.on_query on every change)
---   <CR>          - choose the top result (input) or the highlighted one
---                   (results); calls opts.on_select(idx, picker)
---   <Down>/<Tab>  - move focus from input to results
---   <Up>/<Tab>    - move focus from results back to input
---   <Esc>         - close (calls opts.on_close, if given, then the floats)
+-- shared navigation. The highlighted result can be moved with vim motions
+-- from either float, so the prompt never has to be left to browse:
+--
+-- In both floats (insert mode and normal mode in the prompt, normal mode in
+-- the list):
+--   Type                     - live filter (calls opts.on_query on each change)
+--   <CR>                     - choose the highlighted result; calls
+--                              opts.on_select(idx, picker)
+--   <C-j>/<C-n>, <C-k>/<C-p> - highlight the next/previous result
+--   j/k                      - same, in normal mode (the prompt is a single
+--                              line, so j and k are free there)
+--   <C-d>/<C-u>              - half a page down/up (normal mode)
+--   gg/G                     - first/last result (normal mode)
+--   <Esc>/<C-c>              - close (calls opts.on_close, if given, then the
+--                              floats)
+--
+-- In the prompt only:
+--   <Down>/<Tab>             - move focus into the results list
+--   <Up>                     - highlight the previous result
+--
+-- In the results list only:
+--   <Tab>/<S-Tab>, i/a       - back to the prompt (the buffer is nomodifiable,
+--                              so i and a have nothing better to do)
+--   q                        - close
+--
+-- Any upward motion taken while sitting on the first result moves focus back
+-- to the prompt.
 --
 -- opts:
 --   title          - input window title, e.g. " Find Files "
@@ -94,7 +114,8 @@ end
 --   on_close()              - optional; called once, before the floats close
 --
 -- Returns the picker: { iwin, rwin, ibuf, rbuf, caller_win,
---                        set_lines(lines), close(), target_win() }
+--                        set_lines(lines), close(), target_win(),
+--                        selection(), select(row), move(delta) }
 function M.open_picker(opts)
   local caller_win = vim.api.nvim_get_current_win()
 
@@ -146,21 +167,38 @@ function M.open_picker(opts)
     return M.find_target_win(caller_win, { iwin, rwin })
   end
 
+  -- 1-based row of the highlighted result. The results window keeps the
+  -- highlight even while the cursor sits in the prompt, so this is the
+  -- selection no matter which float has focus.
+  function picker.selection()
+    if not vim.api.nvim_win_is_valid(rwin) then return 1 end
+    return vim.api.nvim_win_get_cursor(rwin)[1]
+  end
+
+  -- Highlight result `row` (clamped to the list). Works on an unfocused
+  -- results window, which is what lets the prompt drive the selection.
+  function picker.select(row)
+    if item_count == 0 or not vim.api.nvim_win_is_valid(rwin) then return end
+    row = math.max(1, math.min(row, item_count))
+    vim.api.nvim_win_set_cursor(rwin, { row, 0 })
+  end
+
+  function picker.move(delta)
+    picker.select(picker.selection() + delta)
+  end
+
+  -- stopinsert first: the prompt is usually left from insert mode, and without
+  -- this Neovim stays in insert mode once the floats are gone, typing the next
+  -- keystroke into whatever window takes focus (E21 on nomodifiable netrw).
   function picker.close()
+    vim.cmd("stopinsert")
     if opts.on_close then opts.on_close() end
     safe_close()
   end
 
-  -- ── Input window keymaps ──────────────────────────────────────────────
-  -- Mapped in normal mode too, so the picker still responds if you leave
-  -- insert mode in the prompt (e.g. via the `jj` mapping).
+  -- ── Keymaps ───────────────────────────────────────────────────────────
 
-  local function imap(mode, key, fn)
-    vim.keymap.set(mode, key, fn, { buffer = ibuf, noremap = true })
-  end
-
-  imap({ "i", "n" }, "<Esc>", picker.close)
-  imap({ "i", "n" }, "<CR>", function() opts.on_select(1, picker) end)
+  local half_page = math.max(1, math.floor(list_height / 2))
 
   local function focus_results()
     vim.cmd("stopinsert")
@@ -168,33 +206,81 @@ function M.open_picker(opts)
       vim.api.nvim_set_current_win(rwin)
     end
   end
-  imap({ "i", "n" }, "<Down>", focus_results)
-  imap({ "i", "n" }, "<Tab>",  focus_results)
-
-  -- ── Results window keymaps ────────────────────────────────────────────
-
-  local function rmap(key, fn)
-    vim.keymap.set("n", key, fn, { buffer = rbuf, noremap = true })
-  end
-
-  rmap("<CR>", function()
-    opts.on_select(vim.api.nvim_win_get_cursor(rwin)[1], picker)
-  end)
-  rmap("<Esc>", picker.close)
 
   local function focus_input()
+    if not vim.api.nvim_win_is_valid(iwin) then return end
     vim.api.nvim_set_current_win(iwin)
     vim.cmd("startinsert!")
   end
-  rmap("<Tab>", focus_input)
-  rmap("<Up>", function()
-    local cursor_row = vim.api.nvim_win_get_cursor(rwin)[1]
-    if cursor_row == 1 then
-      focus_input()
-    else
-      vim.api.nvim_win_set_cursor(rwin, { cursor_row - 1, 0 })
+
+  -- An upward motion from the first result leaves the list rather than
+  -- sitting there doing nothing; from the prompt it just clamps.
+  local function move_up(from_results, counted)
+    return function()
+      if from_results and picker.selection() == 1 then
+        focus_input()
+      else
+        picker.move(counted and -vim.v.count1 or -1)
+      end
     end
-  end)
+  end
+
+  local function choose()
+    if item_count == 0 then return end  -- nothing listed, nothing to open
+    opts.on_select(picker.selection(), picker)
+  end
+
+  -- The prompt is mapped in normal mode as well as insert: the global `jj`
+  -- mapping can drop it out of insert, and insert-only bindings would leave
+  -- the picker inert. j/k/gg/G are free there because the prompt is one line.
+  local function bind(buffer, from_results)
+    local function map(mode, key, fn)
+      vim.keymap.set(mode, key, fn, { buffer = buffer, noremap = true })
+    end
+    local both = from_results and "n" or { "i", "n" }
+
+    map(both, "<Esc>", picker.close)
+    map(both, "<C-c>", picker.close)
+    map(both, "<CR>", choose)
+
+    -- Ctrl-pairs work in insert mode too, so the selection can be browsed
+    -- without ever leaving the prompt.
+    for _, key in ipairs({ "<C-j>", "<C-n>" }) do
+      map(both, key, function() picker.move(1) end)
+    end
+    for _, key in ipairs({ "<C-k>", "<C-p>" }) do
+      map(both, key, move_up(from_results))
+    end
+
+    -- v:count1 so counts still work the way they do on a real buffer: 5j, 3G.
+    map("n", "j", function() picker.move(vim.v.count1) end)
+    map("n", "k", move_up(from_results, true))
+    map("n", "<C-d>", function() picker.move(half_page) end)
+    map("n", "<C-u>", function() picker.move(-half_page) end)
+    map("n", "gg", function() picker.select(vim.v.count1) end)
+    map("n", "G", function()
+      picker.select(vim.v.count > 0 and vim.v.count or item_count)
+    end)
+
+    if from_results then
+      map("n", "q", picker.close)
+      map("n", "<Down>", function() picker.move(1) end)
+      map("n", "<Up>", move_up(true))
+      map("n", "<Tab>", focus_input)
+      map("n", "<S-Tab>", focus_input)
+      -- The results buffer is nomodifiable, so the keys that would start
+      -- insert here are better spent going back to the prompt.
+      map("n", "i", focus_input)
+      map("n", "a", focus_input)
+    else
+      map({ "i", "n" }, "<Down>", focus_results)
+      map({ "i", "n" }, "<Tab>", focus_results)
+      map({ "i", "n" }, "<Up>", function() picker.move(-1) end)
+    end
+  end
+
+  bind(ibuf, false)
+  bind(rbuf, true)
 
   -- ── Live filtering ────────────────────────────────────────────────────
 
