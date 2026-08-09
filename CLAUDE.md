@@ -46,7 +46,7 @@ scripts/              # one-shot install scripts (Fedora-targeted)
 
 Entry point: `config/nvim/init.lua` → `require("badal.core")`
 
-- `lua/badal/core/init.lua` — loads `options`, `keymaps`, `file_explorer`, `file_search`, `recent_files`, `dir_search`, `grep_search`, `ide_open`, `tmux_navigate`
+- `lua/badal/core/init.lua` — loads `options`, `keymaps`, `file_explorer`, `file_search`, `recent_files`, `dir_search`, `grep_search`, `ide_open`, `open_external`, `tmux_navigate`
 - `lua/badal/core/options.lua` — vim options (tabs, search, UI)
 - `lua/badal/core/keymaps.lua` — leader key (`<Space>`), splits, tabs, markdown preview; also where the search keymaps are bound
 - `lua/badal/core/file_explorer.lua` — netrw config; `<leader>1` toggles/focuses it; `a` in netrw creates files/dirs via popup; a `VimEnter` autocmd opens the explorer on startup (skipped for `--headless`, piped stdin, and `nvim <dir>`, where netrw already owns the main window — that case is detected by the buffer *name*, since the netrw filetype is not set yet at `VimEnter`)
@@ -55,6 +55,7 @@ Entry point: `config/nvim/init.lua` → `require("badal.core")`
 - `lua/badal/core/mru.lua` — session-local visited-files tracker backing `recent_files.lua`; hooks `BufEnter` because `v:oldfiles` only loads once at startup and never reflects files opened during the running session
 - `lua/badal/core/grep_search.lua` — plugin-free string search across the cwd; `<leader>fs` (normal or visual), `<leader>fw` for the word under the cursor; requires `rg`
 - `lua/badal/core/ide_open.lua` — opens the cwd as a project in a GUI IDE; `<leader>po` offers whichever of PyCharm/IDEA/GoLand/WebStorm/VS Code are installed via `vim.ui.select`
+- `lua/badal/core/open_external.lua` — opens the current file with `xdg-open`, which resolves to the OS-default app per extension (browser for `.html`, viewer for `.pdf`, etc.) via the desktop's `mimeapps.list`; `<leader>oo`
 - `lua/badal/core/tmux_navigate.lua` — plugin-free vim-tmux-navigator replacement behind `Ctrl+hjkl` (bound in `keymaps.lua`): runs `wincmd <dir>`, and if the window did not change it was an edge, so it shells out to `tmux select-pane`. `.tmux.conf`'s `is_vim` check forwards these keys into nvim, so without this module they are swallowed. netrw claims `<C-l>` buffer-locally for its refresh command, so `file_explorer.lua` re-binds all four keys in netrw buffers — otherwise the cursor is stuck in the sidebar
 - `lua/badal/core/window_utils.lua` — shared picker scaffold (`open_picker`) plus float helpers (`make_closer`, `find_target_win`, `filter_substring`, `open_file`) used by `file_search.lua`, `recent_files.lua`, and `grep_search.lua`
 - `lua/badal/lazy.lua` — bootstraps lazy.nvim and loads plugins from `badal.plugins`

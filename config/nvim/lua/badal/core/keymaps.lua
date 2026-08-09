@@ -77,6 +77,11 @@ keymap.set("n", "<leader>po", function()
   require("badal.core.ide_open").open()
 end, { desc = "Open current project in IDE" })
 
+-- open current file in its OS-default app (html, pdf, images, etc.)
+keymap.set("n", "<leader>oo", function()
+  require("badal.core.open_external").open()
+end, { desc = "Open current file in default app" })
+
 vim.api.nvim_create_autocmd("TermOpen", {
   pattern = "*",
   callback = function()
