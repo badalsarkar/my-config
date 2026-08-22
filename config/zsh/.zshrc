@@ -20,6 +20,7 @@ export BADAL_HOME=$HOME/Documents
 # Source aliases
 source $BADAL_HOME/badal/my-config/aliases/zsh/base-aliases
 source $BADAL_HOME/badal/my-config/aliases/zsh/git-aliases
+source $BADAL_HOME/badal/my-config/aliases/zsh/yazi-aliases
 
 # keep command history 
 export HISTFILE=~/.zsh_history
