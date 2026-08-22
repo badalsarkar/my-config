@@ -30,6 +30,7 @@ Neovim and other configs under `config/` must be symlinked to their expected loc
 aliases/zsh/          # zsh aliases sourced by .zshrc
   base-aliases        # nav, editor shortcuts, common aliases
   git-aliases         # git shortcuts + gcp() function
+  yazi-aliases        # yazi terminal file manager: y() wrapper that cd's the shell on quit
 config/
   nvim/               # Neovim config (Lua)
   tmux/               # tmux config + layout scripts
