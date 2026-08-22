@@ -41,19 +41,6 @@ function M.find_target_win(caller_win, exclude)
   return nil  -- no suitable window; edit will open wherever focus lands
 end
 
--- Case-insensitive substring filter over a list of strings.
-function M.filter_substring(items, query)
-  if query == "" then return vim.list_slice(items) end
-  local q = query:lower()
-  local result = {}
-  for _, item in ipairs(items) do
-    if item:lower():find(q, 1, true) then
-      table.insert(result, item)
-    end
-  end
-  return result
-end
-
 -- Close the picker and open `path` in the best available window (see
 -- find_target_win above), optionally placing the cursor at a 1-based
 -- lnum/col.

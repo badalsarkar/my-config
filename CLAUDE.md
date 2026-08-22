@@ -57,7 +57,8 @@ Entry point: `config/nvim/init.lua` → `require("badal.core")`
 - `lua/badal/core/ide_open.lua` — opens the cwd as a project in a GUI IDE; `<leader>po` offers whichever of PyCharm/IDEA/GoLand/WebStorm/VS Code are installed via `vim.ui.select`
 - `lua/badal/core/open_external.lua` — opens the current file with `xdg-open`, which resolves to the OS-default app per extension (browser for `.html`, viewer for `.pdf`, etc.) via the desktop's `mimeapps.list`; `<leader>oo`
 - `lua/badal/core/tmux_navigate.lua` — plugin-free vim-tmux-navigator replacement behind `Ctrl+hjkl` (bound in `keymaps.lua`): runs `wincmd <dir>`, and if the window did not change it was an edge, so it shells out to `tmux select-pane`. `.tmux.conf`'s `is_vim` check forwards these keys into nvim, so without this module they are swallowed. netrw claims `<C-l>` buffer-locally for its refresh command, so `file_explorer.lua` re-binds all four keys in netrw buffers — otherwise the cursor is stuck in the sidebar
-- `lua/badal/core/window_utils.lua` — shared picker scaffold (`open_picker`) plus float helpers (`make_closer`, `find_target_win`, `filter_substring`, `open_file`) used by `file_search.lua`, `recent_files.lua`, and `grep_search.lua`
+- `lua/badal/core/window_utils.lua` — shared picker scaffold (`open_picker`) plus float helpers (`make_closer`, `find_target_win`, `open_file`) used by `file_search.lua`, `recent_files.lua`, `dir_search.lua`, and `grep_search.lua`
+- `lua/badal/core/fuzzy.lua` — plugin-free fzf-style fuzzy matcher (`score`, `filter`): case-insensitive subsequence matching with bonuses for consecutive runs and word-boundary starts, plus a large flat bonus when the query also appears as a real substring (so an exact hit always outranks a scattered one). Used by all four pickers
 - `lua/badal/lazy.lua` — bootstraps lazy.nvim and loads plugins from `badal.plugins`
 
 Plugin specs live under `lua/badal/plugins/` and are tracked in this repo, pinned by
@@ -79,12 +80,16 @@ and `<C-k>`/`<C-p>` to move the highlighted result, `j`/`k` (with counts), `<C-d
 `gg`/`G` in normal mode, `<CR>` to open the highlighted result, `<Esc>`/`<C-c>` to cancel.
 `<Down>`/`<Tab>` moves focus into the results list and `<Tab>`/`<S-Tab>`/`i`/`a` come back;
 any upward motion from the first result returns to the prompt, and `q` closes from the list.
+
+All filtering goes through `fuzzy.lua`'s `filter`/`score`, so typed text doesn't need to be a
+contiguous substring and results are ranked (best match first), not just filtered in list order.
+
 Gotchas worth knowing before editing them:
 
-- Target nvim is **0.9.5** — no `vim.uv` (that's 0.10+). `grep_search.lua` debounces with `vim.defer_fn` rather than a libuv timer for this reason.
+- Target nvim is **0.9.5** — no `vim.uv` (that's 0.10+).
 - `rg` reads **stdin** when given no path, and `jobstart()` hands it a pipe that never closes, so the command must end in an explicit `.` or the search hangs forever.
 - Picker keys are bound in **normal mode as well as insert** (via `open_picker()`) — the global `jj` → `<Esc>` mapping can drop you out of insert inside the prompt, and insert-only bindings would leave the picker inert.
-- In `grep_search.lua`, space-separated terms are ANDed by chaining `rg | rg | …`, so the filtering stages see the whole `file:line:col:text` record — an extra term can match the path, not just the line text.
+- `grep_search.lua` runs `rg --vimgrep -- '^' .` **once** per picker open to dump every line of every file into an in-memory corpus (`^` matches zero-width at the start of each line, so every line appears exactly once), capped at `CORPUS_CAP` lines; every keystroke after that just fuzzy-filters/ranks that cached corpus in Lua rather than re-invoking `rg`. Space-separated terms are still ANDed — each must fuzzy-match — and scores add up per term. Scoring is done against the parsed line **text** field, not the `file:lnum:` `display` string, specifically so a query can't fuzzy-match the file path instead of the actual content (a short query like `todo` can subsequence-match almost any moderately long path).
 - `v:oldfiles` is a load-time-only snapshot — it never updates during a running session. `recent_files.lua` reads from `mru.lua`'s live `BufEnter` tracker instead, so files just opened (edited or not) show up immediately.
 
 ## tmux Config Notes

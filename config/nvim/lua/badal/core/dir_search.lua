@@ -6,6 +6,7 @@
 -- netrw instead of opening a buffer.
 
 local wu = require("badal.core.window_utils")
+local fuzzy = require("badal.core.fuzzy")
 
 local M = {}
 
@@ -34,7 +35,7 @@ function M.find_dirs()
     title = " Find Directory ",
     list_height = list_height,
     on_query = function(query, picker)
-      current_dirs = wu.filter_substring(all_dirs, query)
+      current_dirs = fuzzy.filter(all_dirs, query)
       picker.set_lines(current_dirs)
     end,
     on_select = function(idx, picker)

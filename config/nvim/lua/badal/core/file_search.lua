@@ -2,6 +2,7 @@
 -- See window_utils.lua for the shared picker layout and navigation.
 
 local wu = require("badal.core.window_utils")
+local fuzzy = require("badal.core.fuzzy")
 
 local M = {}
 
@@ -28,7 +29,7 @@ function M.find_files()
     title = " Find Files ",
     list_height = list_height,
     on_query = function(query, picker)
-      current_files = wu.filter_substring(all_files, query)
+      current_files = fuzzy.filter(all_files, query)
       picker.set_lines(current_files)
     end,
     on_select = function(idx, picker)
