@@ -31,10 +31,10 @@ history = 100000
 save_to_clipboard = true
 
 
-# tmux jumps to pane 1-3 on Ctrl+1..Ctrl+3 (see config/tmux/.tmux.conf), but a
+# tmux jumps to pane 1-4 on Ctrl+1..Ctrl+4 (see config/tmux/.tmux.conf), but a
 # terminal has no native encoding for Ctrl+digit: Ctrl+1 sends a bare digit and
 # Ctrl+3 collides with Escape. Send the CSI-u form instead, which tmux parses
-# back into C-1 .. C-3.
+# back into C-1 .. C-4.
 [[keyboard.bindings]]
 key = "1"
 mods = "Control"
@@ -47,3 +47,7 @@ chars = "\u001B[50;5u"
 key = "3"
 mods = "Control"
 chars = "\u001B[51;5u"
+[[keyboard.bindings]]
+key = "4"
+mods = "Control"
+chars = "\u001B[52;5u"

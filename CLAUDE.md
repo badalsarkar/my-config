@@ -46,7 +46,7 @@ scripts/              # one-shot install scripts (Fedora-targeted)
 
 Entry point: `config/nvim/init.lua` → `require("badal.core")`
 
-- `lua/badal/core/init.lua` — loads `options`, `keymaps`, `file_explorer`, `file_search`, `recent_files`, `dir_search`, `grep_search`, `ide_open`, `open_external`, `tmux_navigate`
+- `lua/badal/core/init.lua` — loads `options`, `keymaps`, `file_explorer`, `file_search`, `recent_files`, `dir_search`, `grep_search`, `ide_open`, `open_external`, `md_preview`, `tmux_navigate`
 - `lua/badal/core/options.lua` — vim options (tabs, search, UI)
 - `lua/badal/core/keymaps.lua` — leader key (`<Space>`), splits, tabs, markdown preview; also where the search keymaps are bound
 - `lua/badal/core/file_explorer.lua` — netrw config; `<leader>1` toggles/focuses it; `a` in netrw creates files/dirs via popup; a `VimEnter` autocmd opens the explorer on startup (skipped for `--headless`, piped stdin, and `nvim <dir>`, where netrw already owns the main window — that case is detected by the buffer *name*, since the netrw filetype is not set yet at `VimEnter`)
@@ -56,6 +56,7 @@ Entry point: `config/nvim/init.lua` → `require("badal.core")`
 - `lua/badal/core/grep_search.lua` — plugin-free string search across the cwd; `<leader>fs` (normal or visual), `<leader>fw` for the word under the cursor; requires `rg`
 - `lua/badal/core/ide_open.lua` — opens the cwd as a project in a GUI IDE; `<leader>po` offers whichever of PyCharm/IDEA/GoLand/WebStorm/VS Code are installed via `vim.ui.select`
 - `lua/badal/core/open_external.lua` — opens the current file with `xdg-open`, which resolves to the OS-default app per extension (browser for `.html`, viewer for `.pdf`, etc.) via the desktop's `mimeapps.list`; `<leader>oo`
+- `lua/badal/core/md_preview.lua` — previews the current markdown file with `glow` in a dedicated, zoomed tmux pane rather than a vim split, so it's reachable via the `Ctrl+1..4` pane jumps; `<leader>mp` opens it (or re-focuses/re-zooms an already-open preview), `<leader>mc` kills it. Requires `$TMUX` to be set; shells out to `tmux split-window`/`select-pane`/`resize-pane -Z`/`kill-pane` and tracks the preview's `pane_id` in module state
 - `lua/badal/core/tmux_navigate.lua` — plugin-free vim-tmux-navigator replacement behind `Ctrl+hjkl` (bound in `keymaps.lua`): runs `wincmd <dir>`, and if the window did not change it was an edge, so it shells out to `tmux select-pane`. `.tmux.conf`'s `is_vim` check forwards these keys into nvim, so without this module they are swallowed. netrw claims `<C-l>` buffer-locally for its refresh command, so `file_explorer.lua` re-binds all four keys in netrw buffers — otherwise the cursor is stuck in the sidebar
 - `lua/badal/core/window_utils.lua` — shared picker scaffold (`open_picker`) plus float helpers (`make_closer`, `find_target_win`, `open_file`) used by `file_search.lua`, `recent_files.lua`, `dir_search.lua`, and `grep_search.lua`
 - `lua/badal/core/fuzzy.lua` — plugin-free fzf-style fuzzy matcher (`score`, `filter`): case-insensitive subsequence matching with bonuses for consecutive runs and word-boundary starts, plus a large flat bonus when the query also appears as a real substring (so an exact hit always outranks a scattered one). Used by all four pickers
@@ -95,7 +96,8 @@ Gotchas worth knowing before editing them:
 ## tmux Config Notes
 
 - Layout scripts: `prefix+N` (laptop), `prefix+W` (widescreen) run `config/tmux/layouts/laptop.sh` and `widescreen.sh`
-- Pane jumping is `Ctrl+1`..`Ctrl+3` (no prefix). This depends on `config/alacritty/alacritty.toml`: terminals have no native encoding for Ctrl+digit, so Alacritty is bound to emit the CSI-u form (`ESC [ 49 ; 5 u` for Ctrl+1) which tmux parses back into `C-1`. Change one side and the other must follow. Note the deployed `~/.config/alacritty/alacritty.toml` is a real file, not a symlink to this repo, so it has to be edited too
+- Pane jumping is `Ctrl+1`..`Ctrl+4` (no prefix). This depends on `config/alacritty/alacritty.toml`: terminals have no native encoding for Ctrl+digit, so Alacritty is bound to emit the CSI-u form (`ESC [ 49 ; 5 u` for Ctrl+1) which tmux parses back into `C-1`. Change one side and the other must follow. Note the deployed `~/.config/alacritty/alacritty.toml` is a real file, not a symlink to this repo, so it has to be edited too
+- Pane 4 is not part of the standing layout (`laptop.sh`/`widescreen.sh` only manage panes 1-3: agent/editor/terminal) — it's created on demand by `md_preview.lua` for the markdown preview and only exists while that preview is open; `Ctrl+4` is a no-op otherwise
 - Last-window toggle (`prefix+L`) uses `config/tmux/last-pane-track.sh` via a `pane-focus-in` hook
 - Paths in `.tmux.conf` are hardcoded to `~/Documents/badal/my-config/` — update these if the repo moves
 - Uses TPM for plugins: tmux-resurrect, tmux-continuum (auto-restore on), tmux-yank

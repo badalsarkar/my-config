@@ -62,10 +62,15 @@ keymap.set("v", "<leader>fs", function()
   require("badal.core.grep_search").grep_files((vim.fn.getreg("v"):gsub("\n.*", "")))
 end, { desc = "Find selection in files" })
 
--- markdown preview with glow
+-- markdown preview with glow, in a zoomed 4th tmux pane
 keymap.set("n", "<leader>mp", function()
-  vim.cmd("split | terminal glow " .. vim.fn.expand("%"))
-end, { desc = "Preview markdown with glow" })
+  require("badal.core.md_preview").open()
+end, { desc = "Preview markdown in tmux pane" })
+
+-- close the markdown preview pane opened above
+keymap.set("n", "<leader>mc", function()
+  require("badal.core.md_preview").close()
+end, { desc = "Close markdown preview pane" })
 
 -- open current file in pycharm LightEdit (renders markdown preview)
 keymap.set("n", "<leader>mo", function()
