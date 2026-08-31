@@ -82,6 +82,11 @@ keymap.set("n", "<leader>gd", function()
   require("badal.core.git_diff").toggle()
 end, { desc = "Toggle side-by-side git diff of current file" })
 
+-- pick from the files changed since HEAD (netrw marks them in the tree too)
+keymap.set("n", "<leader>gs", function()
+  require("badal.core.git_status").changed_files()
+end, { desc = "Find a file changed since HEAD" })
+
 -- jump between hunks while the diff is open
 keymap.set("n", "<leader>gn", "]c", { desc = "Next diff hunk" })
 keymap.set("n", "<leader>gp", "[c", { desc = "Previous diff hunk" })

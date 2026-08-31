@@ -203,6 +203,8 @@ vim.api.nvim_create_autocmd("VimEnter", {
 -- netrw's s:treedepthstring: one of these per nesting level in tree list style.
 -- (netrw only uses the "│ " variant under a GUI, so terminal nvim always gets "| ".)
 local DEPTH = "| "
+-- git_status.lua walks the same tree to decorate it, so it reads this too.
+M.DEPTH = DEPTH
 
 -- netrw keys w:netrw_treedict by the absolute path of every expanded directory,
 -- sometimes with and sometimes without the trailing slash.
