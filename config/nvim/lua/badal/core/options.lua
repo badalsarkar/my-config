@@ -26,6 +26,12 @@ opt.backspace = "indent,eol,start" -- allow backspace on indent, end of line or 
 -- clipboard
 opt.clipboard:append("unnamedplus")
 
+-- diff mode (used by git_diff.lua)
+-- linematch (nvim 0.9+) re-aligns lines inside a changed hunk so DiffText marks
+-- the words that actually differ instead of painting the whole block
+opt.diffopt = "internal,filler,closeoff,algorithm:histogram,linematch:60"
+opt.fillchars:append("diff:╱") -- hatch the filler lines instead of a row of dashes
+
 -- split
 opt.splitright = true -- split vertical window to the right
 opt.splitbelow = true -- split horizontal window to the bottom
