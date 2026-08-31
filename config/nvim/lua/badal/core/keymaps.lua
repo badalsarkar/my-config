@@ -77,6 +77,15 @@ keymap.set("n", "<leader>mo", function()
   vim.fn.jobstart({ "pycharm", "-e", vim.fn.expand("%:p") }, { detach = true })
 end, { desc = "Open current file in pycharm" })
 
+-- side-by-side diff of the current file against HEAD, in nvim's diff mode
+keymap.set("n", "<leader>gd", function()
+  require("badal.core.git_diff").toggle()
+end, { desc = "Toggle side-by-side git diff of current file" })
+
+-- jump between hunks while the diff is open
+keymap.set("n", "<leader>gn", "]c", { desc = "Next diff hunk" })
+keymap.set("n", "<leader>gp", "[c", { desc = "Previous diff hunk" })
+
 -- open current working directory as a project in an IDE (picks from installed ones)
 keymap.set("n", "<leader>po", function()
   require("badal.core.ide_open").open()
