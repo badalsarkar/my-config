@@ -9,30 +9,12 @@
 --
 -- The right-hand side is the live *buffer*, not the file on disk, so unsaved
 -- edits show up in the diff too.
+local git = require("badal.core.git")
+
 local M = {}
 
 -- the one open diff, so <leader>gd can toggle and clean up both windows
 local state = nil
-
--- Resolve the buffer's file through symlinks before asking git about it: the
--- configs in this repo are used via symlinks (~/.config/nvim -> repo), and
--- `rev-parse --show-toplevel` answers with the real path, so an unresolved
--- buffer name would never sit under the root we compare it to.
-local function repo_path(file)
-  local resolved = vim.fn.resolve(vim.fn.fnamemodify(file, ":p"))
-  local dir = vim.fn.fnamemodify(resolved, ":h")
-
-  local root = vim.fn.systemlist({ "git", "-C", dir, "rev-parse", "--show-toplevel" })[1]
-  if vim.v.shell_error ~= 0 or root == nil or root == "" then
-    return nil, nil
-  end
-  root = vim.fn.resolve(root)
-
-  if resolved:sub(1, #root + 1) ~= root .. "/" then
-    return nil, nil
-  end
-  return root, resolved:sub(#root + 2)
-end
 
 local function is_open()
   return state ~= nil
@@ -73,7 +55,7 @@ function M.open(rev)
     return
   end
 
-  local root, relpath = repo_path(file)
+  local root, relpath = git.repo_path(file)
   if root == nil then
     vim.notify("Not inside a git repository", vim.log.levels.WARN)
     return
