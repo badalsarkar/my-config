@@ -47,7 +47,7 @@ scripts/              # one-shot install scripts (Fedora-targeted)
 
 Entry point: `config/nvim/init.lua` → `require("badal.core")`
 
-- `lua/badal/core/init.lua` — loads `options`, `keymaps`, `file_explorer`, `file_search`, `recent_files`, `dir_search`, `grep_search`, `ide_open`, `open_external`, `md_preview`, `tmux_navigate`
+- `lua/badal/core/init.lua` — loads `options`, `keymaps`, `file_explorer`, `file_search`, `recent_files`, `dir_search`, `grep_search`, `ide_open`, `open_external`, `md_preview`, `git_diff`, `tmux_navigate`
 - `lua/badal/core/options.lua` — vim options (tabs, search, UI); also sets `diffopt` (histogram + `linematch:60`, so changed hunks are re-aligned and `DiffText` marks the words that actually differ) and the `diff:╱` fillchar used by `git_diff.lua`
 - `lua/badal/core/keymaps.lua` — leader key (`<Space>`), splits, tabs, markdown preview; also where the search keymaps are bound
 - `lua/badal/core/file_explorer.lua` — netrw config; `<leader>1` toggles/focuses it; `a` in netrw creates files/dirs via popup; a `VimEnter` autocmd opens the explorer on startup (skipped for `--headless`, piped stdin, and `nvim <dir>`, where netrw already owns the main window — that case is detected by the buffer *name*, since the netrw filetype is not set yet at `VimEnter`)
