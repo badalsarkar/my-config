@@ -28,6 +28,20 @@ local function pane_alive(pane_id)
   return false
 end
 
+-- glow word-wraps at 80 by default (~/.config/glow/glow.yml). The preview pane is
+-- zoomed to fill the window, so wrap at the window's width instead. `-w N` budgets
+-- glow's 2-column left margin inside N, so passing the exact width never overflows,
+-- and the flag beats the config file. Note `-w 0` does not mean "screen width": it
+-- disables wrapping entirely and leaves the terminal to break lines mid-word, so a
+-- failed query falls back to glow's configured default rather than to 0.
+local function width_flag()
+  local cols = vim.trim(vim.fn.system({ "tmux", "display-message", "-p", "#{window_width}" }))
+  if vim.v.shell_error ~= 0 or not cols:match("^%d+$") then
+    return ""
+  end
+  return " -w " .. cols
+end
+
 function M.open()
   if not in_tmux() then
     vim.notify("Not running inside tmux", vim.log.levels.WARN)
@@ -47,7 +61,7 @@ function M.open()
   end
 
   local dir = vim.fn.fnamemodify(file, ":h")
-  local cmd = "glow -p " .. vim.fn.shellescape(file)
+  local cmd = "glow -p" .. width_flag() .. " " .. vim.fn.shellescape(file)
   local result = vim.fn.system({
     "tmux", "split-window", "-P", "-F", "#{pane_id}",
     "-c", dir,
