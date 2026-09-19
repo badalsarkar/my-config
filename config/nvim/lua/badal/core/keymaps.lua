@@ -101,6 +101,11 @@ keymap.set("n", "<leader>oo", function()
   require("badal.core.open_external").open()
 end, { desc = "Open current file in default app" })
 
+-- copy "path:L50" (or "path:L1-L10" from a visual selection) to the clipboard
+keymap.set({ "n", "v" }, "<leader>yr", function()
+  require("badal.core.copy_ref").copy()
+end, { desc = "Copy file:line reference" })
+
 vim.api.nvim_create_autocmd("TermOpen", {
   pattern = "*",
   callback = function()
