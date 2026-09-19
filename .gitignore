@@ -7,13 +7,3 @@
 # with these names, so an unlucky `git add -A` would commit an empty .zshrc
 # over a real one. Anchored to the root with a leading / so the tracked configs
 # further down (config/zsh/.zshrc, config/.bashrc) are never matched.
-/.bash_profile
-/.bashrc
-/.gitconfig
-/.gitmodules
-/.mcp.json
-/.profile
-/.ripgreprc
-/.vscode
-/.zprofile
-/.zshrc
