@@ -36,6 +36,7 @@ config/
   tmux/               # tmux config + layout scripts
   zsh/.zshrc          # zsh entry point; sources aliases, sets BADAL_HOME
   vim/.vimrc
+  yazi/              # yazi keymap + plugins
   alacritty/
   i3wm/
   sway/
@@ -108,6 +109,32 @@ Gotchas worth knowing before editing them:
 - Paths in `.tmux.conf` are hardcoded to `~/Documents/badal/my-config/` — update these if the repo moves
 - Uses TPM for plugins: tmux-resurrect, tmux-continuum (auto-restore on), tmux-yank
 - `Ctrl+hjkl` moves between nvim splits and tmux panes without prefix. tmux uses the vim-tmux-navigator `is_vim` protocol, but the plugin itself is not installed — the nvim side is `lua/badal/core/tmux_navigate.lua`. Testing note: `tmux send-keys` injects into the pane and bypasses tmux's own key table, so root-table bindings can only be exercised by a real client (nest a tmux inside a tmux pane and feed raw bytes with `send-keys -H`)
+
+## yazi Config Notes
+
+`~/.config/yazi` is a symlink to `config/yazi/`. `keymap.toml` holds only overrides —
+`prepend_keymap` under `[mgr]` merges over yazi's built-in defaults, so anything not listed
+keeps its stock binding.
+
+- `y`/`x` are rebound to `plugin system-clipboard`, which mirrors the yank onto the Wayland
+  clipboard so files copied/cut here can be pasted into Thunar and GUI file dialogs. The
+  payload is `x-special/gnome-copied-files` (a `copy`/`cut` verb line, then one `file://`
+  URI per line) — that is what Thunar reads, and the only format carrying the cut-vs-copy
+  verb, since a bare `text/uri-list` always pastes as a copy. `wl-copy` serves one MIME type
+  per invocation, so only that one is offered
+- **The plugin emits the yank itself; do not chain `run = ["yank", "plugin ..."]` in the
+  keymap.** `yank` clears the selection, and the plugin's `ya.sync` block runs after it has
+  gone, so the chained form silently falls back to just the hovered file. Reversing the order
+  loses the same race
+- yazi 26 ships a built-in `clipboard` plugin that does this properly over an extended
+  *terminal* protocol (`ReadClipboard`, `AgreeDrag`), which Alacritty does not implement —
+  hence shelling out to `wl-copy`. `clipboard` is also a reserved plugin name now, so the
+  local one is `system-clipboard`
+- `wl-copy` reads until EOF: `child:flush()` alone hangs it, `ya.drop(child:take_stdin())` is
+  what actually closes the pipe
+- Testing note: yazi ignores keystrokes fed through `script -qec ... < file` — stdin has to be
+  a real pty. Drive it with a `pty.fork()` harness, and put a fake `wl-copy` earlier on `PATH`
+  to capture the payload without needing a Wayland session
 
 ## zsh / Aliases
 

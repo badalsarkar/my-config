@@ -1,0 +1,11 @@
+#:schema https://yazi-rs.github.io/schemas/keymap.json
+
+# Only overrides; everything not listed here keeps yazi's default binding.
+[mgr]
+prepend_keymap = [
+	# Yank to yazi's own clipboard *and* to the system one, so `p` still works in here
+	# while Thunar and GUI file dialogs can paste the same files. The plugin emits the
+	# yank itself rather than the keymap chaining the two -- see plugins/system-clipboard.yazi.
+	{ on = "y", run = "plugin system-clipboard",         desc = "Copy selected files (also to the system clipboard)" },
+	{ on = "x", run = "plugin system-clipboard -- cut",  desc = "Cut selected files (also to the system clipboard)" },
+]
