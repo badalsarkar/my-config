@@ -44,6 +44,131 @@ config/
 scripts/              # one-shot install scripts (Fedora-targeted)
 ```
 
+## Keymap Reference
+
+A flat index of every binding these configs add, for orientation. The *why* behind each
+one lives in the per-tool sections below — this table is the "what", not the rationale.
+
+### Neovim (leader = `<Space>`)
+
+Bound in `config/nvim/lua/badal/core/keymaps.lua` unless noted.
+
+| Key | Action |
+| --- | --- |
+| `jj` (insert) | exit to normal mode |
+| `<Esc>` (normal) | clear search highlight (`:nohl`) |
+| `<leader>sv` / `<leader>sh` | split vertically / horizontally |
+| `<leader>se` / `<leader>sx` | equalize splits / close current split |
+| `<C-h/j/k/l>` | move between splits, continuing into tmux panes at the edge |
+| `<leader>to` / `<leader>tx` | new tab / close tab |
+| `<leader>tn` / `<leader>tp` | next tab / previous tab |
+| `<leader>tf` | open current buffer in a new tab |
+| `<leader>1` | toggle/focus the netrw sidebar (`file_explorer.lua`) |
+| `<leader>e` | reveal the current file in the netrw tree |
+| `<leader>ff` | find files |
+| `<leader>fr` | recently visited files (this session, scoped to cwd) |
+| `<leader>fd` | find a directory and reveal it in netrw |
+| `<leader>fs` | grep across cwd (normal, or pre-filled from a visual selection) |
+| `<leader>fw` | grep for the word under the cursor |
+| `<leader>gd` | toggle side-by-side git diff of the current file |
+| `<leader>gn` / `<leader>gp` | next / previous diff hunk (same as `]c` / `[c`) |
+| `<leader>gs` | pick from files changed since HEAD |
+| `<leader>mp` / `<leader>mc` | open / close the `glow` markdown preview tmux pane |
+| `<leader>mo` | open the current file in PyCharm LightEdit |
+| `<leader>po` | open cwd as a project in an installed GUI IDE |
+| `<leader>oo` | open the current file in its OS-default app (`xdg-open`) |
+| `<leader>yr` | copy a `path:L50` / `path:L1-L10` reference to the `+` register |
+
+Buffer-local additions:
+
+- **netrw** (`file_explorer.lua`): `a` creates a file or directory via popup, `zR` expands
+  every directory in the tree, `<Esc>` jumps back to the previous window, `<leader>mo` opens
+  the entry under the cursor in PyCharm, and `<C-h/j/k/l>` are re-bound (netrw claims `<C-l>`
+  for its own refresh).
+- **git diff** (`git_diff.lua`): `q` in the left (committed-version) window closes the diff.
+- **changed-files picker** (`git_status.lua`): `<C-g>` opens the entry *and* drops into the
+  side-by-side diff; `<CR>` just opens it.
+- **terminal buffers**: `q` closes the terminal buffer (`TermOpen` autocmd in `keymaps.lua`).
+
+Picker keys are shared across all five pickers — see [Picker conventions](#picker-conventions).
+
+Commands: `:GitDiff [rev]` (defaults to `HEAD`), `:GitChanged`.
+
+### tmux (prefix = `C-b`, the default)
+
+| Key | Action |
+| --- | --- |
+| `C-h/j/k/l` (no prefix) | move between panes, forwarded into nvim when a vim-like process owns the pane |
+| `C-1`..`C-4` (no prefix) | jump straight to pane 1-4, preserving zoom |
+| `M-j` / `M-k` (no prefix) | previous / next window |
+| `M-1`..`M-9` (no prefix) | jump straight to window 1-9 |
+| prefix `h/j/k/l` | select pane left/down/up/right |
+| prefix `-` / `\|` | split horizontally / vertically, in the current pane's directory |
+| prefix `c` | new window in the current pane's directory |
+| prefix `a` / `/` | last window / last pane |
+| prefix `L` | toggle to the previously focused window (MRU, via `last-pane-track.sh`) |
+| prefix `w` | fzf window picker across all sessions, MRU-sorted (`window-picker.sh`) |
+| prefix `s` | fzf session picker |
+| prefix `t` | popup terminal (85%×85%) in the current pane's directory |
+| prefix `S` | sync every other pane in the window to this pane's cwd (shell panes only) |
+| prefix `N` / `W` | apply the laptop / widescreen layout |
+| prefix `R` | reload `~/.tmux.conf` |
+| prefix `X` | kill the session (with confirmation) |
+
+Settings worth knowing: windows and panes are both 1-indexed (`base-index`,
+`pane-base-index`), `renumber-windows` is on, mouse mode is on, copy mode is vi-style,
+`escape-time` is 0, and the pane border shows `[index] title`.
+
+### yazi
+
+Only two overrides (`config/yazi/keymap.toml`); everything else is stock:
+
+| Key | Action |
+| --- | --- |
+| `y` | copy selection, mirrored to the Wayland clipboard |
+| `x` | cut selection, mirrored to the Wayland clipboard |
+
+### Shell (`aliases/zsh/`)
+
+| Alias | Expands to |
+| --- | --- |
+| `myconfig` / `myalias` / `myscripts` | cd into this repo / its `aliases/` / its `scripts/` |
+| `code` / `badal` / `dc` / `dw` | cd to `$BADAL_HOME/code`, `$BADAL_HOME/badal`, `~/Documents`, `~/Downloads` |
+| `..` / `pd` / `ppd` | `cd ..`, `pushd`, `popd` |
+| `src` / `ezshrc` / `ealias` | reload `~/.zshrc` / edit it / cd to the aliases dir |
+| `lsl` / `cl` / `suspend` | `ls -al`, `clear`, `systemctl suspend` |
+| `gst` / `gpl` / `gl` / `gcm` | `git status`, `git pull`, `git log`, `git checkout main` |
+| `gaddp` / `gitpush` | `git add -p`, `git push` |
+| `gcp "msg"` | function: `git add .` + commit + push |
+| `y` | function: yazi, cd'ing the shell to wherever you quit |
+
+`.zshrc` sets `BADAL_HOME=$HOME/Documents`, `EDITOR=nvim`, a vcs-aware prompt, and sources
+fzf's key bindings and SDKMAN.
+
+### i3 / sway (`$mod` = Super)
+
+Both configs are close to stock defaults (`$mod+Return` terminal, `$mod+d` launcher,
+`$mod+Shift+q` kill, `$mod+1..0` workspaces, `$mod+hjkl` focus). Deviations worth noting:
+splits are `$mod+-` (horizontal) and `$mod+|` (vertical) rather than i3's stock `$mod+h`/`$mod+v`,
+and `$mod+Shift+semicolon` moves a container right.
+
+## External Tools The Configs Assume
+
+None of these are installed by the configs themselves; a missing one degrades or disables
+the feature that uses it.
+
+| Tool | Used by |
+| --- | --- |
+| `rg` (ripgrep) | `grep_search.lua` — **required**, the picker is inert without it |
+| `fd` | `file_search.lua` / `dir_search.lua` — optional, falls back to `find` |
+| `glow` | `md_preview.lua` markdown preview |
+| `tmux` | `md_preview.lua` and `tmux_navigate.lua` (both check `$TMUX`) |
+| `git` | `git.lua`, `git_diff.lua`, `git_status.lua` |
+| `fzf` | tmux window/session pickers, zsh key bindings |
+| `wl-copy` | yazi's `system-clipboard` plugin (Wayland only) |
+| `xdg-open` | `open_external.lua` |
+| `pycharm` / `idea` / `goland` / `webstorm` / `code` | `ide_open.lua`, `<leader>mo` — whichever are on `PATH` |
+
 ## Neovim Config Architecture
 
 Entry point: `config/nvim/init.lua` → `require("badal.core")`
