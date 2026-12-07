@@ -72,6 +72,11 @@ keymap.set("n", "<leader>mc", function()
   require("badal.core.md_preview").close()
 end, { desc = "Close markdown preview pane" })
 
+-- format the buffer with its filetype's formatter (format.lua); also runs on save
+keymap.set("n", "<leader>cf", function()
+  require("badal.core.format").format()
+end, { desc = "Format buffer" })
+
 -- open current file in pycharm LightEdit (renders markdown preview)
 keymap.set("n", "<leader>mo", function()
   vim.fn.jobstart({ "pycharm", "-e", vim.fn.expand("%:p") }, { detach = true })

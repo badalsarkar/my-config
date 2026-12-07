@@ -35,3 +35,14 @@ opt.fillchars:append("diff:╱") -- hatch the filler lines instead of a row of d
 -- split
 opt.splitright = true -- split vertical window to the right
 opt.splitbelow = true -- split horizontal window to the bottom
+
+-- folding: by syntax tree, using nvim's built-in treesitter foldexpr (0.9+), so
+-- it works for every language with a parser and folds nothing elsewhere.
+-- foldlevelstart=99 opens every file fully unfolded; zc/zo/za/zM/zR as usual.
+opt.foldmethod = "expr"
+opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+opt.foldlevelstart = 99
+
+-- completion menu (LSP omni-completion, see lsp.lua): always show the menu,
+-- even for one match, and don't insert anything until a candidate is chosen
+opt.completeopt = "menuone,noinsert,noselect"
