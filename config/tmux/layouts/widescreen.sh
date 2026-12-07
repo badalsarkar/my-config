@@ -46,7 +46,7 @@ esac
 
 # Assign titles left-to-right: agent | editor | terminal
 sorted_by_pos
-pane_titles=(agent editor terminal)
+pane_titles=(AGENT EDITOR TERMINAL)
 for i in {1..$#pane_titles}; do
     (( i <= $#panes )) || break
     tmux select-pane -t $panes[i] -T $pane_titles[i]

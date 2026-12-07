@@ -16,7 +16,7 @@ sorted_panes=(${${(f)"$(tmux list-panes -t $WINDOW_ID -F '#{pane_id} #{pane_left
 
 if (( $#sorted_panes == 3 )); then
     # Assign titles left-to-right: agent | editor | terminal
-    pane_titles=(agent editor terminal)
+    pane_titles=(AGENT EDITOR TERMINAL)
     for i in {1..$#pane_titles}; do
         tmux select-pane -t $sorted_panes[i] -T $pane_titles[i]
     done
