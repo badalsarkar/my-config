@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# Widescreen layout: side | editor | side  (~22% | 56% | 22%)
+# Widescreen layout: side | editor | side  (~30% | 48% | 22%)
 
 emulate -L zsh
 
@@ -11,7 +11,8 @@ PANE_DIR=$(tmux display-message -p '#{pane_current_path}')
 # Unzoom first if needed
 [[ "$(tmux display-message -p '#{window_zoomed_flag}')" == "1" ]] && tmux resize-pane -Z
 
-SIDE_W=$(( TOTAL_W * 22 / 100 ))
+LEFT_W=$(( TOTAL_W * 30 / 100 ))
+RIGHT_W=$(( TOTAL_W * 22 / 100 ))
 
 # Fills $panes with the pane ids left-to-right: ${(f)} gives one element per
 # output line, ${...%% *} drops the pane_left field that was only there to sort
@@ -24,19 +25,19 @@ sorted_by_pos() {
 sorted_by_pos
 case $#panes in
     1)
-        tmux split-window -h -l $SIDE_W -c "$PANE_DIR" -t $PANE_ID
-        tmux split-window -h -b -l $SIDE_W -c "$PANE_DIR" -t $PANE_ID
+        tmux split-window -h -l $RIGHT_W -c "$PANE_DIR" -t $PANE_ID
+        tmux split-window -h -b -l $LEFT_W -c "$PANE_DIR" -t $PANE_ID
         ;;
     2)
-        tmux split-window -h -b -l $SIDE_W -c "$PANE_DIR" -t $PANE_ID
+        tmux split-window -h -b -l $LEFT_W -c "$PANE_DIR" -t $PANE_ID
         ;;
     3)
         # Reset to equal widths first, then resize side panes by position —
         # never by current focus, which may be a side pane.
         tmux select-layout even-horizontal
         sorted_by_pos
-        tmux resize-pane -t $panes[1] -x $SIDE_W
-        tmux resize-pane -t $panes[3] -x $SIDE_W
+        tmux resize-pane -t $panes[1] -x $LEFT_W
+        tmux resize-pane -t $panes[3] -x $RIGHT_W
         ;;
     *)
         tmux select-layout even-horizontal
